@@ -112,7 +112,6 @@
     graphviz # Graph visualization
     httpie # HTTP client
     libcoap # CoAP library
-    pkgsStable.localstack # Local AWS cloud stack
     minicom # Serial communication program
     mosquitto # MQTT broker
     ngrok # Secure tunneling
@@ -143,16 +142,16 @@
     # AI tools
     #
     claude-code # Claude CLI
-    (pkgsStable.ollama.overrideAttrs (old: {
-      # nixpkgs-25.11-darwin's ollama 0.21.1 tries to remove this Darwin-only
-      # test unconditionally, but the upstream source no longer contains it.
-      postPatch = builtins.replaceStrings
-        [ "rm model/models/nemotronh/model_omni_test.go" ]
-        [ "rm -f model/models/nemotronh/model_omni_test.go" ]
-        old.postPatch;
-    })) # LLM runtime
+    # (pkgsStable.ollama.overrideAttrs (old: {
+    #   # nixpkgs-25.11-darwin's ollama 0.21.1 tries to remove this Darwin-only
+    #   # test unconditionally, but the upstream source no longer contains it.
+    #   postPatch = builtins.replaceStrings
+    #     [ "rm model/models/nemotronh/model_omni_test.go" ]
+    #     [ "rm -f model/models/nemotronh/model_omni_test.go" ]
+    #     old.postPatch;
+    # })) # LLM runtime
     opencode # AI TUI
-    # oterm # Ollama terminal client
+    oterm # Ollama terminal client
 
     #
     # Node.js tools
@@ -261,8 +260,6 @@
     glow
     duti
     devenv
-    # godot
-    # godot-mcp
     neovim
     aws-cdk-cli
     plantuml
@@ -271,5 +268,6 @@
     superfile
     microcad
     mkcert
+    platformio
   ];
 }
