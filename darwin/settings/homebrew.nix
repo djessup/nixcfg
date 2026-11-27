@@ -83,6 +83,9 @@ in
       "graphviz"
       "trivy"
       "openspec"
+      "step"
+      "aubepkg/tap/aube"
+      "incoai/tap/splash"
     ];
 
     casks = [
@@ -111,6 +114,8 @@ in
       "hudochenkov/sshpass"
       "wouterdebie/repo"
       "hashicorp/tap"
+      "incoai/tap"
+      "aubepkg/tap"
       "jundot/omlx"
       {
         name = "OneAdobe/ams-homebrew";
