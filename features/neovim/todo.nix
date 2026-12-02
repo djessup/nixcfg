@@ -11,14 +11,7 @@
       {
         mode = "n";
         key = "<C-t>";
-        action.__raw = ''
-          function()
-            require('telescope.builtin').live_grep({
-              default_text="TODO",
-              initial_mode="normal"
-            })
-          end
-        '';
+        action.__raw = builtins.readFile ./lua/live-grep-todo.lua;
         options.silent = true;
       }
     ];

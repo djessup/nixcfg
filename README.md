@@ -119,6 +119,8 @@ nix-darwin/
 
 A feature is a regular nix-darwin module. It configures home-manager through
 `home-manager.users.${user}` and can read `inputs`, `user` and `flakeDir` from the module arguments.
+Scripts and config files (zsh/bash snippets, tmux.conf, ssh config, lua, the AWS rotation job) live next to the module as standalone files with their real extension and are loaded with `builtins.readFile`/`source`; where Nix values must be injected they use `@placeholder@` tokens filled by `builtins.replaceStrings` (no import-from-derivation).
+
 To disable a capability, remove it from `hosts/<host>/default.nix`; to add one, create
 `features/<name>/default.nix` and add it to that list.
 
@@ -231,7 +233,7 @@ The SSH setup includes automatic Apple Keychain integration:
 This repo includes a declarative Home Manager module for per-profile AWS key
 rotation jobs using `aws-rotate-key` with launchd scheduling and audit logs.
 
-- Module file: `modules/home/aws-key-rotation.nix` (jobs: `features/cloud/aws.nix`)
+- Module file: `modules/home/aws-key-rotation/` (jobs: `features/cloud/aws.nix`)
 - Setup and operations guide: `docs/aws-key-rotation.md`
 
 ### Git Commit Signing

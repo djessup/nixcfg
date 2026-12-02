@@ -148,13 +148,11 @@ in
   home.file = builtins.listToAttrs (
     map (profile: {
       name = ".config/git/${profile.configName}";
-      value.text = ''
-        [user]
-          email = ${profile.userEmail}
-          name = ${profile.userName}
-          signingkey = ${profile.signingKey}
-          identityFile = "${profile.identityFile}";
-      '';
+      value.text =
+        builtins.replaceStrings
+          [ "@email@" "@name@" "@signingKey@" "@identityFile@" ]
+          [ profile.userEmail profile.userName profile.signingKey profile.identityFile ]
+          (builtins.readFile ./profile.gitconfig);
     }) githubProfileList
   );
 

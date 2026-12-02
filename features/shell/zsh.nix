@@ -4,16 +4,7 @@
     enable = true;
     enableCompletion = true;
     # Skip compinit's security scan when the dump is < 24h old (~400ms faster startup)
-    completionInit = ''
-      autoload -Uz compinit
-      if [[ -n ''${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh+24) ]]; then
-        # Dump file is newer than 24 hours, skip security check
-        compinit -C -i
-      else
-        # Dump file is old or missing, run security check
-        compinit -i
-      fi
-    '';
+    completionInit = builtins.readFile ./compinit.zsh;
     autosuggestion.enable = true;
 
     history = {
@@ -43,12 +34,7 @@
       ZSH_AUTOSUGGEST_USE_ASYNC = "1"; # don't block the prompt
     };
 
-    initContent = ''
-      # Load SOPS-managed secrets into environment
-      if [[ -r "$HOME/.config/sops/secrets-env.sh" ]]; then
-        . "$HOME/.config/sops/secrets-env.sh"
-      fi
-    '';
+    initContent = builtins.readFile ./source-secrets.sh;
 
     oh-my-zsh = {
       enable = true;
