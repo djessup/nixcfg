@@ -64,7 +64,7 @@ ssh-add --apple-use-keychain ~/.ssh/id_ed25519_djessup_signing
 ssh-add -l
 ```
 
-Both keys will now be automatically loaded on every login via the launchd agent configured in `user/settings/ssh.nix`.
+Both keys will now be automatically loaded on every login via the launchd agent configured in `features/ssh/home.nix`.
 
 ### Step 3: Create Allowed Signers File (Optional)
 
@@ -200,7 +200,7 @@ Good "git" signature for jessup@adobe.com with ED25519 key SHA256:...
 
 ## Configuration Details
 
-### Git Configuration (user/settings/git.nix)
+### Git Configuration (features/git/home.nix)
 
 The following settings are configured:
 
@@ -224,7 +224,7 @@ programs.git = {
 };
 ```
 
-### SSH Configuration (user/settings/ssh.nix)
+### SSH Configuration (features/ssh/home.nix)
 
 The signing key is automatically loaded via:
 
@@ -315,7 +315,7 @@ This setup uses Git's `includeIf` directive to automatically use different email
 All other locations              # Uses jessup@adobe.com + work signing key (default)
 ```
 
-The configuration in `user/settings/git.nix` and `user/settings/git-configs.nix` automatically applies:
+The configuration in `features/git/home.nix` automatically applies:
 - Personal repos under `~/Documents/Github/personal/` → `866649+djessup@users.noreply.github.com` + personal key
 - All other repos → `jessup@adobe.com` + work key (default)
 

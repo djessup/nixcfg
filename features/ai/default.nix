@@ -1,0 +1,38 @@
+# AI assistants, agents and the credentials they need.
+{ pkgs, user, ... }:
+{
+  local.secrets = {
+    azure-openai-api-key-amsbench = {
+      env = "AZURE_OPENAI_API_KEY_AMSBENCH";
+      defaultFor = [ "AZURE_OPENAI_API_KEY" ];
+    };
+    azure-openai-api-key-jessupuse2codex = {
+      env = "AZURE_OPENAI_API_KEY_JESSUPUSE2CODEX";
+      defaultFor = [ "AZURE_OPENAI_API_KEY" ];
+    };
+  };
+
+  home-manager.users.${user}.home.packages = with pkgs; [
+    claude-code
+    opencode # TUI
+    oterm # Ollama terminal client
+  ];
+
+  homebrew = {
+    brews = [
+      "agent-browser"
+      "openspec"
+      "steipete/tap/codexbar"
+      # Speech tooling
+      "espeak-ng"
+      "ffmpeg"
+      "opus"
+      "portaudio"
+    ];
+    casks = [
+      "block-goose"
+      "codex"
+      "copilot-cli"
+    ];
+  };
+}

@@ -22,7 +22,7 @@ ls -la /run/secrets.d/        # Should have a numbered dir
 cat /run/secrets/<secret-name>  # Should print the secret value
 ```
 
-If `/run/secrets` doesn't exist or files aren't readable, the problem is in sops-nix configuration or activation — not in the shell init. Check `secrets.nix` for correct `owner` and `mode`.
+If `/run/secrets` doesn't exist or files aren't readable, the problem is in sops-nix configuration or activation — not in the shell init. Check `local.secrets` (modules/darwin/secrets.nix) for correct `owner` and `mode`.
 
 ## Step 2 — Confirm shellInit Is the Problem
 
@@ -38,7 +38,7 @@ If your code doesn't appear in `/etc/zshrc` but secrets are readable, the fix is
 
 ## Step 3 — Move Secret Reads to `programs.zsh.initContent`
 
-In your `zsh.nix` (or `home.nix`), use `initContent` with the stable `/run/secrets/` symlink:
+In your `features/shell/zsh.nix`, use `initContent` with the stable `/run/secrets/` symlink:
 
 ```nix
 programs.zsh.initContent = ''
@@ -53,7 +53,7 @@ programs.zsh.initContent = ''
 - Use `/run/secrets/<name>` (the symlink), not `/run/secrets.d/<n>/<name>` (the versioned path)
 - Use `[[ -r ... ]]` not `[ -r ... ]` in zsh context
 - Use `$(</path/to/file)` (faster than `$(cat ...)`) for reading file contents
-- The secret name matches the key in `sops.secrets` in your `secrets.nix`
+- The secret name matches the key in `sops.secrets` in your `local.secrets` (modules/darwin/secrets.nix)
 
 ## Step 4 — Clean Up Dead Code
 
