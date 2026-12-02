@@ -26,15 +26,6 @@
     nix-homebrew = {
       url = "github:zhaofengli-wip/nix-homebrew";
     };
-    # Optional: Declarative tap management
-    homebrew-core = {
-      url = "github:homebrew/homebrew-core";
-      flake = false;
-    };
-    homebrew-cask = {
-      url = "github:homebrew/homebrew-cask";
-      flake = false;
-    };
     # Nix User Repository for community packages
     nur = {
       url = "github:nix-community/NUR";
@@ -91,8 +82,6 @@
       darwin,
       home-manager,
       nix-homebrew,
-      homebrew-core,
-      homebrew-cask,
       sops-nix,
       agenix,
       ...
@@ -118,15 +107,12 @@
               nix-homebrew.darwinModules.nix-homebrew # Homebrew integration
               {
                 nix-homebrew = {
-                  # Optional: Declarative tap management
-                  taps = {
-                    "homebrew/homebrew-core" = homebrew-core;
-                    "homebrew/homebrew-cask" = homebrew-cask;
-                  };
+                  # homebrew-core/cask are intentionally NOT pinned as taps: Homebrew
+                  # uses the JSON API for them, and pinned store taps are read-only
+                  # (no .git), which breaks `brew update`/`brew upgrade`.
+                  taps = { };
 
-                  # Optional: Enable fully-declarative tap management
-                  #
-                  # With mutableTaps disabled, taps can no longer be added imperatively with `brew tap`.
+                  # Mutable taps so `brew update` works as the user.
                   mutableTaps = true;
 
                   # Optional: Declarative Homebrew tap trust entries.

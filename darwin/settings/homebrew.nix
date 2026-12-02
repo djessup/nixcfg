@@ -47,9 +47,10 @@ in
     # Use the Apple Silicon prefix for Homebrew instead of the Intel one
     prefix = "/opt/homebrew";
     
+    # Rebuilds only reconcile the Brewfile (install/remove); upgrades are on demand via `brewup`.
     onActivation = {
-      autoUpdate = true;
-      upgrade = true;
+      autoUpdate = false;
+      upgrade = false;
       cleanup = "zap";
       extraFlags = [ "--verbose" ];
     };
@@ -140,6 +141,8 @@ in
       "Microsoft OneNote" = 784801555;
       "Microsoft To Do" = 1274495053;
     };
-  };     
-  
+  };
+
+  # Update/upgrade Homebrew on demand, as the user, without a darwin-rebuild
+  environment.shellAliases.brewup = "brew update && brew upgrade --greedy";
 }
