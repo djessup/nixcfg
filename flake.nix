@@ -1,141 +1,78 @@
 {
-  # Main system description
-  description = "Work MacBook Pro (Darwin) system flake";
+  description = "Work MacBook Pro (nix-darwin) system flake";
 
-  /*
-    TODO:
-    - Setup https://github.com/aloshy-ai/nix-mcp-servers/ ?
-  */
-
-  # External dependencies and inputs
   inputs = {
-    # Core Nix packages
-    nixpkgsStable.url = "github:NixOS/nixpkgs/nixpkgs-26.11"; # was: 26.05-darwin
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable"; # was pinned: 0390e69d8d8569776ceefd5ec424eb8e21dfed85
-    # Darwin (macOS) system configuration framework
+    # Package sets
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # Fallback for the few packages that are broken/slow to build on unstable (see `pkgs.pkgsStable`)
+    nixpkgsStable.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
+
+    # System & user environment frameworks
     darwin = {
       url = "github:LnL7/nix-darwin/master";
-      inputs.nixpkgs.follows = "nixpkgs"; # Use the same nixpkgs as defined above
+      inputs.nixpkgs.follows = "nixpkgs";
     };
-    # User environment management framework
     home-manager = {
       url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs"; # Use the same nixpkgs as defined above
+      inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Integration for managing Homebrew packages with Nix
-    nix-homebrew = {
-      url = "github:zhaofengli-wip/nix-homebrew";
-    };
-    # Nix User Repository for community packages
-    nur = {
-      url = "github:nix-community/NUR";
-      inputs.nixpkgs.follows = "nixpkgs"; # Use the same nixpkgs as defined above
-    };
-    # Nixvim module
+
+    # Feature-specific modules
+    nix-homebrew.url = "github:zhaofengli-wip/nix-homebrew";
     nixvim = {
       url = "github:nix-community/nixvim";
-      inputs.nixpkgs.follows = "nixpkgs"; # Use the same nixpkgs as defined above
+      inputs.nixpkgs.follows = "nixpkgs";
     };
-    # SOPS-nix secrets module
     sops-nix = {
       url = "github:mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Agenix module (provides top-level `age.*` options expected by github-nix-ci)
-    agenix = {
-      url = "github:ryantm/agenix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Mise-in-place dev environment manager
-    # mise-flake = {
-    #   url = "github:jdx/mise";
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
-    # Github self-hosted runners
-    github-nix-ci = {
-      url = "github:juspay/github-nix-ci";
-    };
 
-    # AWS credential_process wrapper for Adobe KLAM CLI 
+    # Personal / private packages & data
     klam-shucker = {
+      # AWS credential_process wrapper for Adobe KLAM CLI
       url = "git+ssh://git@github.com/AdobeManagedServices-Innovation/klam-shucker.git";
-      # url = "github:AdobeManagedServices-Innovation/klam-shucker"; # this version throws 404 err :/
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    # Private secrets repo (refresh with `nix flake update nix-secrets`)
     nix-secrets = {
+      # Private secrets repo (refresh with `nix flake update nix-secrets`)
       url = "github:djessup/nix-secrets";
       flake = false;
     };
-
     nixstall = {
       url = "github:djessup/nixstall";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Re-enabling features/github-runners needs these two (see that module's header):
+    #   github-nix-ci.url = "github:juspay/github-nix-ci";
+    #   agenix = { url = "github:ryantm/agenix"; inputs.nixpkgs.follows = "nixpkgs"; };
   };
 
-  # Build darwin flake using:
-  # $ darwin-rebuild build --flake .#jessup-m3
+  # Build with: darwin-rebuild build --flake .#jessup-m3
   outputs =
-    inputs@{
-      self,
-      darwin,
-      home-manager,
-      nix-homebrew,
-      sops-nix,
-      agenix,
-      ...
-    }:
-    {
-      # System configurations
-      darwinConfigurations =
-        let
-          # Define the username once for reuse
-          user = "jessup";
-        in
+    inputs@{ nixpkgs, darwin, ... }:
+    let
+      # Every host is `hosts/<hostname>/default.nix`, which opts in to features/*.
+      mkDarwinHost =
         {
-          # MacBook Pro configuration
-          jessup-m3 = darwin.lib.darwinSystem {
-            system = "aarch64-darwin"; # Apple Silicon (e.g. M3 Max)
-            # Forward arguments to modules
-            specialArgs = { inherit inputs user; };
-            # Include configuration modules
-            modules = [
-              ./darwin # System-wide Darwin settings
-              ./user # User-specific settings
-              home-manager.darwinModules.home-manager # User home environment management
-              nix-homebrew.darwinModules.nix-homebrew # Homebrew integration
-              {
-                nix-homebrew = {
-                  # homebrew-core/cask are intentionally NOT pinned as taps: Homebrew
-                  # uses the JSON API for them, and pinned store taps are read-only
-                  # (no .git), which breaks `brew update`/`brew upgrade`.
-                  taps = { };
-
-                  # Mutable taps so `brew update` works as the user.
-                  mutableTaps = true;
-
-                  # Optional: Declarative Homebrew tap trust entries.
-                  #
-                  # Note: The trust entries are _not_ removed if you remove them from those lists!
-                  # Use the `brew untrust` command to remove a trust entry.
-                  trust = {
-                    formulae = [ ];
-                    casks = [ ];
-                    commands = [ ];
-                    taps = [ ];
-                  };
-                };
-              }
-              # Optional: Align homebrew taps config with nix-homebrew
-              ({config, ...}: {
-                homebrew.taps = builtins.attrNames config.nix-homebrew.taps;
-              })
-              sops-nix.darwinModules.sops # Secrets module (SOPS)
-              agenix.darwinModules.default # Provide `age.*` option namespace
-              inputs.github-nix-ci.darwinModules.default # GitHub self-hosted runners
-            ];
-          };
+          hostname,
+          user,
+          system ? "aarch64-darwin",
+          flakeDir ? "/etc/nix-darwin",
+        }:
+        darwin.lib.darwinSystem {
+          inherit system;
+          specialArgs = { inherit inputs user flakeDir; };
+          modules = [ (./hosts + "/${hostname}") ];
         };
+    in
+    {
+      darwinConfigurations.jessup-m3 = mkDarwinHost {
+        hostname = "jessup-m3";
+        user = "jessup";
+      };
+
+      formatter.aarch64-darwin = nixpkgs.legacyPackages.aarch64-darwin.nixfmt-tree;
     };
 }
