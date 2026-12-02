@@ -103,7 +103,7 @@ This **one key** will verify commits from **all your verified email addresses**.
 
 ## How the Configuration Works
 
-### Git Configuration (`user/settings/git.nix`)
+### Git Configuration (`features/git/home.nix`)
 
 ```nix
 programs.git = {
@@ -124,7 +124,7 @@ programs.git = {
 };
 ```
 
-### Conditional Configs (`user/settings/git-configs.nix`)
+### Conditional Configs (`features/git/home.nix`)
 
 **Personal repos** (`~/.config/git/config-personal`):
 ```

@@ -16,9 +16,9 @@ The user-visible outcome is a reproducible home-manager configuration where each
 - [x] (2026-03-03 11:16Z) Confirmed nixpkgs package source and version (`Fullscreen/aws-rotate-key` `1.2.0`), and gathered existing repository patterns for home-manager `launchd.agents`.
 - [x] (2026-03-03 11:16Z) Captured product decisions with stakeholder: one job per profile, default tool behavior (no `-d` override), no MFA scope, `RunAtLoad = true` with strict due guard, full key ids allowed in logs, secret keys forbidden in logs.
 - [x] (2026-03-03 11:35Z) Extended schedule design to support `every N days` in addition to `every N months`, based on prevailing Nix module idioms for frequency + timer/launchd triggers.
-- [x] (2026-03-03 11:52Z) Implemented reusable Home Manager module at `user/settings/aws-key-rotation.nix` with options, due-check logic, lock handling, launchd generation, log retention, and structured audit events.
+- [x] (2026-03-03 11:52Z) Implemented reusable Home Manager module at `modules/home/aws-key-rotation.nix` with options, due-check logic, lock handling, launchd generation, log retention, and structured audit events.
 - [x] (2026-03-03 12:10Z) Reworked `trigger.time` parsing to use nixpkgs-preferred decimal conversion (`lib.strings.toIntBase10`) and strict `HH:MM` option typing to avoid leading-zero parse ambiguity.
-- [ ] (2026-03-03 11:52Z) Import module from `user/default.nix` and add concrete job declarations in active user config (completed: module imported; remaining: choose and set real profile anchors/cadence in enabled config).
+- [ ] (2026-03-03 11:52Z) Import module from `features/core/default.nix` and add concrete job declarations in active user config (completed: module imported; remaining: choose and set real profile anchors/cadence in enabled config).
 - [x] (2026-03-03 11:52Z) Added operational documentation in `docs/aws-key-rotation.md` and linked it from `README.md`.
 - [ ] (2026-03-03 11:53Z) Validate with `darwin-rebuild` and manual `launchctl kickstart` checks for due and not-due paths (completed: `darwin-rebuild build --flake path:/private/etc/nix-darwin#jessup-m3`; remaining: `darwin-rebuild switch` and manual kickstart validation).
 
@@ -37,7 +37,7 @@ The user-visible outcome is a reproducible home-manager configuration where each
   Evidence: `home-manager/modules/lib/darwin.nix` defines a fixed interval set in `assertInterval` and `mkCalendarInterval`.
 
 - Observation: `darwin-rebuild ... --flake .#...` in this workspace evaluates through a git flake input and ignores untracked files, which initially failed evaluation for the new module file.
-  Evidence: Build failed with `No such file or directory` for `user/settings/aws-key-rotation.nix` until the flake reference switched to `path:/private/etc/nix-darwin#jessup-m3`.
+  Evidence: Build failed with `No such file or directory` for `modules/home/aws-key-rotation.nix` until the flake reference switched to `path:/private/etc/nix-darwin#jessup-m3`.
 
 - Observation: `lib.toInt` is intentionally ambiguous for zero-padded numeric strings, while `lib.strings.toIntBase10` explicitly supports zero-padded decimal parsing.
   Evidence: `nixpkgs/lib/strings.nix` documents the ambiguity in `toInt` and recommends `toIntBase10`; local eval confirmed `toInt "03"` fails while `toIntBase10 "03"` returns `3`.
@@ -82,9 +82,9 @@ Implementation now exists for the reusable module, launchd job generation, due-c
 
 ## Context and Orientation
 
-This repository is a nix-darwin flake with home-manager modules imported through `user/default.nix`. Existing launchd agent configuration patterns are in `user/settings/ssh.nix` under `launchd.agents.<name>.config`. User package installation already includes both `aws-rotate-key` and `awscli2` in `user/settings/packages.nix`, so runtime dependencies exist today.
+This repository is a nix-darwin flake with home-manager modules imported through `features/core/default.nix`. Existing launchd agent configuration patterns are in `features/ssh/home.nix` under `launchd.agents.<name>.config`. User package installation already includes both `aws-rotate-key` and `awscli2` in `features/cloud/aws.nix`, so runtime dependencies exist today.
 
-The new module will live at `user/settings/aws-key-rotation.nix` and then be imported from `user/default.nix`. It will expose a reusable option surface under `services.awsKeyRotation` so jobs can be declared once in Nix rather than hand-writing scripts/plists.
+The new module will live at `modules/home/aws-key-rotation.nix` and then be imported from `features/core/default.nix`. It will expose a reusable option surface under `services.awsKeyRotation` so jobs can be declared once in Nix rather than hand-writing scripts/plists.
 
 Each job will own:
 
@@ -97,7 +97,7 @@ The wrapper is responsible for due checks, lock management, running `aws-rotate-
 
 ## Plan of Work
 
-Milestone 1 creates a reusable module and option schema. Implement `user/settings/aws-key-rotation.nix` with `services.awsKeyRotation.enable`, shared logging controls, and per-job declarations. Per-job configuration includes `enable`, `profile`, cadence (`rotation.every.days` or `rotation.every.months`), `rotation.anchorDate`, `trigger.time`, and `trigger.runAtLoad`. `rotation.anchorDate` is a local calendar date (`YYYY-MM-DD`) representing when the current key was last rotated; the first due date is computed by applying cadence to this anchor when no success state exists.
+Milestone 1 creates a reusable module and option schema. Implement `modules/home/aws-key-rotation.nix` with `services.awsKeyRotation.enable`, shared logging controls, and per-job declarations. Per-job configuration includes `enable`, `profile`, cadence (`rotation.every.days` or `rotation.every.months`), `rotation.anchorDate`, `trigger.time`, and `trigger.runAtLoad`. `rotation.anchorDate` is a local calendar date (`YYYY-MM-DD`) representing when the current key was last rotated; the first due date is computed by applying cadence to this anchor when no success state exists.
 
 Milestone 2 implements wrapper generation. For each enabled job, create a shell application that runs in strict mode, uses a lock directory to prevent overlap, evaluates due status, and exits successfully when not due. On due runs, capture pre/post IAM key metadata snapshots using `aws iam list-access-keys` under that profile, execute `aws-rotate-key -profile <profile> -y`, and parse both snapshots plus tool output into audit events. The wrapper never reads or writes credentials directly.
 
@@ -107,13 +107,13 @@ Milestone 4 adds documentation and operational verification. Document how to set
 
 ## Concrete Steps
 
-1. Create `user/settings/aws-key-rotation.nix` with module options and generated jobs.
+1. Create `modules/home/aws-key-rotation.nix` with module options and generated jobs.
    Run from `/private/etc/nix-darwin`:
-     `nixfmt user/settings/aws-key-rotation.nix`
+     `nixfmt modules/home/aws-key-rotation.nix`
    Expected result:
      Formatting succeeds without syntax errors.
 
-2. Import the module in `user/default.nix` and add job definitions in a user settings module.
+2. Import the module in `features/core/default.nix` and add job definitions in a user settings module.
    Run from `/private/etc/nix-darwin`:
      `rg -n "aws-key-rotation|services.awsKeyRotation|launchd.agents" user`
    Expected result:
@@ -168,7 +168,7 @@ These findings justify due-guard logic and avoiding duplicate credentials manage
 
 ## Interfaces and Dependencies
 
-In `user/settings/aws-key-rotation.nix`, define module options under `services.awsKeyRotation`:
+In `modules/home/aws-key-rotation.nix`, define module options under `services.awsKeyRotation`:
 
   `enable` (bool, default false) enables the subsystem.
   `logRetentionDays` (int, default 90) controls pruning for run logs.

@@ -11,7 +11,7 @@ The `github-nix-ci` module has been integrated into your nix-darwin configuratio
 ✅ **Completed:**
 - github-nix-ci flake input added
 - Module imported in flake.nix
-- Configuration structure created in `darwin/settings/github-runners.nix`
+- Configuration structure created in `features/github-runners/default.nix`
 - SOPS secrets structure prepared
 
 🔄 **Remaining Steps:**
@@ -57,7 +57,7 @@ Once you have your PATs, add them to your `nix-secrets` repository:
 
 ### 3. Update Secrets Configuration
 
-Add the token secrets to your `darwin/settings/secrets.nix`:
+Declare the token secrets in `features/github-runners/default.nix` via `local.secrets` (this replaces the plain `sops.secrets` snippet below, which shows the underlying sops-nix options):
 
 ```nix
 secrets = {
@@ -82,7 +82,7 @@ secrets = {
 
 ### 4. Configure Your Repositories
 
-Edit `darwin/settings/github-runners.nix` to specify your repositories:
+Edit `features/github-runners/default.nix` to specify your repositories:
 
 ```nix
 services.github-nix-ci = {

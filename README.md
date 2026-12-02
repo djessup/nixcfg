@@ -84,35 +84,43 @@ darwin-rebuild switch --flake .#jessup-m3
 
 ## 📁 Project Structure
 
+The configuration is organised by **capability**, not by configuration category: each directory under
+`features/` owns everything one capability needs — nix-darwin settings, home-manager config, packages,
+Homebrew formulae/casks, secrets and shell aliases — in one place. A host simply lists the features it
+wants.
+
 ```
 nix-darwin/
-├── flake.nix                 # Main flake configuration and inputs
-├── flake.lock               # Pinned dependency versions
-├── darwin/                  # System-wide configurations
-│   ├── default.nix         # Main darwin configuration
-│   └── settings/           # System settings modules
-│       ├── devenv.nix      # Devenv development environment
-│       ├── environment.nix # Environment variables and paths
-│       ├── homebrew.nix    # Homebrew package management
-│       ├── network.nix     # Network and hostname settings
-│       ├── security.nix    # Security and authentication
-│       └── system.nix      # macOS system preferences
-└── user/                   # User-specific configurations
-    ├── default.nix         # Home-manager setup
-    ├── dock/               # Dock management utilities
-    └── settings/           # User configuration modules
-        ├── dock.nix        # Dock application layout
-        ├── neovim/         # Neovim IDE configuration
-        ├── packages.nix    # User packages and tools
-        ├── programs.nix    # Program configurations
-        ├── ssh.nix         # SSH and keychain setup
-        └── zsh.nix         # Shell configuration
-    └── settings/           # User application settings
-        ├── neovim/         # Comprehensive Neovim configuration
-        ├── packages.nix    # User package definitions
-        ├── programs.nix    # Program-specific configurations
-        └── zsh.nix         # Zsh shell configuration
+├── flake.nix              # Inputs + `mkDarwinHost` (hosts/<name> → darwinConfigurations.<name>)
+├── flake.lock
+├── hosts/
+│   └── jessup-m3/         # Host identity (hostname, stateVersion) + the list of enabled features
+├── features/              # One directory per capability
+│   ├── core/              # User account, nixpkgs config/overlays, home-manager wiring
+│   ├── nix/               # Daemon settings, caches, GC, Lix, Linux builder, Nix tooling, nix-cleanup
+│   ├── secrets/           # sops-nix backend (secrets are declared by the feature that uses them)
+│   ├── macos/             # System defaults, Touch ID sudo, fonts, Dock layout
+│   ├── homebrew/          # nix-homebrew, taps and ungrouped formulae
+│   ├── shell/             # zsh/bash, aliases, prompt, tmux, everyday CLI tools
+│   ├── dev-environments/  # direnv, devenv, dev-shell init
+│   ├── neovim/            # nixvim configuration
+│   ├── ssh/  git/         # SSH client; git identities, signing, GitHub host aliases
+│   ├── cloud/             # AWS (+ key rotation), Azure, GCP, Kubernetes, Terraform
+│   ├── containers/  languages/  embedded/  databases/  networking/  security/  dev-tools/
+│   ├── ai/  adobe/  apps/ # AI tooling, Adobe access (ScaleFT/Teleport/creds), GUI apps
+│   ├── nixstall/          # Ad-hoc packages added with the `nixstall` CLI
+│   └── github-runners/    # Self-hosted runners (disabled; see header for how to enable)
+├── modules/               # Reusable option modules (no config until used)
+│   ├── darwin/            # local.secrets (sops secret + env var, declared per feature)
+│   └── home/              # local.dock, services.awsKeyRotation
+├── docs/                  # Guides
+└── attic/                 # Parked configs not currently used (kitty, tmux, uBar)
 ```
+
+A feature is a regular nix-darwin module. It configures home-manager through
+`home-manager.users.${user}` and can read `inputs`, `user` and `flakeDir` from the module arguments.
+To disable a capability, remove it from `hosts/<host>/default.nix`; to add one, create
+`features/<name>/default.nix` and add it to that list.
 
 ## 🔧 Configuration Overview
 
@@ -171,13 +179,14 @@ nombuild
 # Search for packages
 nix search nixpkgs <package-name>
 
-# Add packages by editing user/settings/packages.nix
+# Add a package to the feature it belongs to (e.g. features/languages/python.nix),
+# or quickly with `nixstall add <pkg>` (appends to features/nixstall/packages.nix).
 # Then rebuild with: nixswitch
 ```
 
 ### Homebrew Integration
 
-Homebrew packages are managed declaratively in `darwin/settings/homebrew.nix`:
+Homebrew packages are managed declaratively in `features/homebrew/` (taps, ungrouped formulae) and the features that need them (`homebrew.brews`/`casks`/`masApps`):
 - **Brews**: Command-line tools not available in nixpkgs
 - **Casks**: GUI applications
 - **Mac App Store**: Apps via `mas`
@@ -199,16 +208,16 @@ nix flake lock --update-input nixpkgs
 ## 🛠️ Customization
 
 ### Adding New Packages
-1. Edit `user/settings/packages.nix`
-2. Add package to the appropriate section
+1. Edit the feature the package belongs to (`features/<capability>/…`)
+2. Add it to that feature's `home.packages`
 3. Run `nixswitch` to rebuild
 
 ### Modifying System Settings
-1. Edit files in `darwin/settings/`
+1. Edit `features/macos/` (defaults, Touch ID, fonts, Dock)
 2. Run `nixswitch` to apply changes
 
 ### Neovim Customization
-1. Add plugins in `user/settings/neovim/plugins/`
+1. Add plugins in `features/neovim/plugins/`
 2. Modify settings in respective configuration files
 3. Rebuild to apply changes
 
@@ -216,13 +225,13 @@ nix flake lock --update-input nixpkgs
 The SSH setup includes automatic Apple Keychain integration:
 - SSH keys are automatically loaded from keychain at login
 - ScaleFT/Okta Advanced Server Access support
-- Modify `user/settings/ssh.nix` to add your SSH key paths
+- Modify `features/ssh/home.nix` to add your SSH key paths
 
 ### AWS Access Key Rotation
 This repo includes a declarative Home Manager module for per-profile AWS key
 rotation jobs using `aws-rotate-key` with launchd scheduling and audit logs.
 
-- Module file: `user/settings/aws-key-rotation.nix`
+- Module file: `modules/home/aws-key-rotation.nix` (jobs: `features/cloud/aws.nix`)
 - Setup and operations guide: `docs/aws-key-rotation.md`
 
 ### Git Commit Signing
@@ -234,10 +243,10 @@ This configuration includes SSH-based commit signing with multi-account support:
 - Keys persist across nix-darwin rebuilds and system restarts
 - Full GitHub/GitLab signature verification support
 - See `docs/git-commit-signing-setup.md` for complete setup instructions
-- Run `./scripts/setup-git-signing.sh` for guided setup
+- Run `./features/git/setup-signing.sh` for guided setup
 
 ### GitHub Self-Hosted Runners
-This configuration includes support for self-hosted GitHub runners via github-nix-ci:
+This repo contains an (opt-in, currently disabled) feature for self-hosted GitHub runners via github-nix-ci (`features/github-runners`):
 - Run CI/CD workflows on your own hardware
 - Support for both personal repositories and organizations
 - Automatic runner registration and management
@@ -253,6 +262,7 @@ This configuration uses SOPS with age encryption for sensitive data:
 
 **Current secrets**:
 - `nixAccessTokens`: Nix binary cache access tokens
+- Everything else is declared next to the capability that uses it with `local.secrets.<name>.env = "VAR"`, which also exports it to shells
 - Automatically decrypted during system build
 
 **Key management**:
@@ -304,7 +314,7 @@ nix build .#darwinConfigurations.jessup-m3.config.system.build.toplevel --show-t
 
 **Shell Issues**:
 - Restart terminal after configuration changes
-- Check zsh configuration in `user/settings/zsh.nix`
+- Check zsh configuration in `features/shell/zsh.nix`
 
 ### Getting Help
 
