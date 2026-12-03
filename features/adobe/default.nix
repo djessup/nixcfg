@@ -24,6 +24,7 @@
         name = "OneAdobe/ams-homebrew";
         clone_target = "git@github.com:OneAdobe/ams-homebrew.git";
         force_auto_update = true;
+        trusted = true;
       }
     ];
     brews = [ "oneadobe/ams-homebrew/amstool" ];

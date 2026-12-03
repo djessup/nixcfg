@@ -4,12 +4,23 @@
 # !! Where possible, prefer nixpkgs over Homebrew for better portability. !!
 { inputs, user, ... }:
 let
-  # Taps whose formulae/casks are trusted without prompting
+  # Taps whose formulae/casks are trusted without prompting.
+  # Must also set `trusted = true` on `homebrew.taps`: `cleanup = "zap"` passes
+  # `--force-cleanup` to `brew bundle`, which calls `Homebrew::Trust.replace!`
+  # and overwrites `~/.homebrew/trust.json` with only the Brewfile's trusted entries.
   trustedTaps = [
-    "hudochenkov/sshpass"
-    "wouterdebie/repo"
+    "aubepkg/tap"
+    "djessup/clpsr"
+    "gittower/tap"
     "hashicorp/tap"
+    "hudochenkov/sshpass"
+    "incoai/tap"
     "jundot/omlx"
+    "localstack/tap"
+    "sapireli/airprint_bridge"
+    "steipete/tap"
+    "turbot/tap"
+    "wouterdebie/repo"
   ];
 in
 {
@@ -41,12 +52,14 @@ in
       extraFlags = [ "--verbose" ];
     };
 
-    taps = trustedTaps ++ [
-      "djessup/clpsr"
-      "sapireli/airprint_bridge"
-      "incoai/tap"
-      "aubepkg/tap"
-    ];
+    taps =
+      (map (name: {
+        inherit name;
+        trusted = true;
+      }) trustedTaps)
+      ++ [ 
+        # Additional (untrusted) taps can be added here if needed
+      ];
 
     brews = [
       "djessup/clpsr/clpsr" # cidr collapser
@@ -55,6 +68,8 @@ in
       "moon"
       "aubepkg/tap/aube"
       "incoai/tap/splash"
+      "localstack/tap/lstk"
+      "turbot/tap/steampipe"
     ];
   };
 
