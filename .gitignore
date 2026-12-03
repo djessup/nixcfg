@@ -15,3 +15,5 @@ nixos.qcow2
 .devenv
 *.log
 .scout/
+.claude/
+.codex/
