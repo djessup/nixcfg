@@ -70,6 +70,9 @@ in
       "incoai/tap/splash"
       "localstack/tap/lstk"
       "turbot/tap/steampipe"
+      "circleci"
+      "pkgx"
+      "go-task"
     ];
   };
 
