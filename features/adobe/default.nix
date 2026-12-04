@@ -1,7 +1,5 @@
 # Adobe-specific access & tooling: ScaleFT/Okta ASA, Teleport, internal credentials and Homebrew tap.
 {
-  config,
-  pkgs,
   user,
   ...
 }:
@@ -26,11 +24,24 @@
         force_auto_update = true;
         trusted = true;
       }
+      {
+        name = "AdobeManagedServices-Innovation/tap";
+        clone_target = "git@github.com:AdobeManagedServices-Innovation/homebrew-tap.git";
+        force_auto_update = true;
+        trusted = true;
+      }
     ];
-    brews = [ "oneadobe/ams-homebrew/amstool" ];
+    brews = [ 
+      "oneadobe/ams-homebrew/amstool" 
+      "AdobeManagedServices-Innovation/tap/amstool-rs"
+    ];
     casks = [ "okta-advanced-server-access" ];
   };
-  nix-homebrew.trust.taps = [ "OneAdobe/ams-homebrew" ];
+
+  nix-homebrew.trust.taps = [ 
+    "OneAdobe/ams-homebrew"
+    "AdobeManagedServices-Innovation/tap"
+  ];
 
   home-manager.users.${user} =
     { config, ... }:
