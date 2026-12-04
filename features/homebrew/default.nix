@@ -68,11 +68,13 @@ in
       "moon"
       "aubepkg/tap/aube"
       "incoai/tap/splash"
-      "localstack/tap/lstk"
       "turbot/tap/steampipe"
       "circleci"
       "pkgx"
       "go-task"
+    ];
+    casks = [
+      "localstack/tap/lstk"
     ];
   };
 
