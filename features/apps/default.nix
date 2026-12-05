@@ -16,7 +16,10 @@
 
   homebrew = {
     brews = [ "mas" ]; # Mac App Store CLI
-    casks = [ "signal" ];
+    casks = [ 
+      "signal"
+      "mangodisk"
+    ];
 
     masApps = {
       reMarkable = 1276493162;
