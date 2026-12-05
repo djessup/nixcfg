@@ -8,7 +8,6 @@
     };
     azure-openai-api-key-jessupuse2codex = {
       env = "AZURE_OPENAI_API_KEY_JESSUPUSE2CODEX";
-      defaultFor = [ "AZURE_OPENAI_API_KEY" ];
     };
   };
 
