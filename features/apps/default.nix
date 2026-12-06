@@ -5,8 +5,8 @@
     iterm2
     keka # Archiver
     obsidian-export
-    pkgsStable.jetbrains.idea
-    pkgsStable.jetbrains.rust-rover
+    pkgsStable.intellij-idea
+    pkgsStable.rust-rover
     pkgsStable.obsidian
     signal-cli
     slack
