@@ -11,7 +11,6 @@
 
   homebrew = {
     casks = [
-      "font-monaspace"
       "monitorcontrol" # Brightness/volume controls for external monitors
       "raycast" # Launcher
       "unnaturalscrollwheels" # Natural scrolling on trackpad, regular on external mouse
