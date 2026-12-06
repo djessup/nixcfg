@@ -27,11 +27,13 @@
       "ffmpeg"
       "opus"
       "portaudio"
+      "incoai/tap/splash"
     ];
     casks = [
       "block-goose"
       "codex"
       "copilot-cli"
+      "incoai/tap/splash-app"
     ];
   };
 }

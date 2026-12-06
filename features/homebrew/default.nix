@@ -67,7 +67,6 @@ in
       "cloudflare-wrangler"
       "moon"
       "aubepkg/tap/aube"
-      "incoai/tap/splash"
       "turbot/tap/steampipe"
       "circleci"
       "pkgx"
