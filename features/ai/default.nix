@@ -20,14 +20,15 @@
   homebrew = {
     brews = [
       "agent-browser"
-      "openspec"
-      "steipete/tap/codexbar"
-      # Speech tooling
+      "beamivalice/tap/sushi"
       "espeak-ng"
       "ffmpeg"
+      "incoai/tap/splash"
+      "openspec"
       "opus"
       "portaudio"
-      "incoai/tap/splash"
+      "rapid-mlx"
+      "steipete/tap/codexbar"
     ];
     casks = [
       "block-goose"

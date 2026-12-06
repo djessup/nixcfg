@@ -10,6 +10,7 @@ let
   # and overwrites `~/.homebrew/trust.json` with only the Brewfile's trusted entries.
   trustedTaps = [
     "aubepkg/tap"
+    "beamivalice/tap"
     "djessup/clpsr"
     "gittower/tap"
     "hashicorp/tap"
